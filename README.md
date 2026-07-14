@@ -43,6 +43,8 @@ python examples/coding_demo.py             # real Qwen2.5-1.5B-Instruct
 python examples/coding_demo.py --domain math       # or physics / biology
 ```
 
+**See [SAMPLE_OUTPUTS.md](SAMPLE_OUTPUTS.md) for actual example outputs across all features — no API keys required.**
+
 Four example domains ship today, all sharing the exact same reward pipeline
 (`examples/data/{coding,math,physics,biology}_problems.jsonl`): coding
 (LeetCode-style), math/logic, physics (kinematics/mechanics, including one
