@@ -1,0 +1,49 @@
+# GPU image for the real training/demo path: Unsloth + TRL GRPO, Anthropic's
+# jlens, Omnigent, and Phoenix tracing, running against a real CUDA GPU.
+#
+# NOT built/tested as part of this project's own CI or local verification --
+# no GPU was available in the environment this was authored in. Verify with
+# `tests/manual/README.md`'s checklist after building.
+#
+# Requires: a CUDA-capable GPU + the NVIDIA Container Toolkit
+# (https://github.com/NVIDIA/nvidia-container-toolkit) on the Docker host.
+#
+# Build (pin a real jlens commit for reproducibility -- see
+# third_party/README.md and pyproject.toml's `jlens` extra for why "main"
+# is a convenience default, not a reproducible pin):
+#   docker build -f Dockerfile.gpu \
+#     --build-arg JLENS_COMMIT_SHA=<real-commit-sha> \
+#     -t j-rlvr:gpu .
+# Run (requires --gpus):
+#   docker run --rm --gpus all j-rlvr:gpu \
+#     python examples/coding_demo.py --model_name Qwen/Qwen2.5-1.5B-Instruct
+#   docker run --rm --gpus all j-rlvr:gpu \
+#     python scripts/fit_lens.py --model_name Qwen/Qwen2.5-1.5B-Instruct
+
+FROM pytorch/pytorch:2.4.0-cuda12.1-cudnn9-runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+
+# grpo (Unsloth/TRL) + omnigent + observability via the declared extras.
+# `torch` is already provided by the base image; the extra's own torch pin
+# is satisfied by pip seeing it already installed.
+RUN pip install --no-cache-dir -e ".[grpo,omnigent,observability]"
+
+# jlens is installed separately (not via the `jlens` extra's placeholder SHA
+# in pyproject.toml) so the commit is explicit and overridable at build time.
+ARG JLENS_COMMIT_SHA=main
+RUN pip install --no-cache-dir "jlens @ git+https://github.com/anthropics/jacobian-lens@${JLENS_COMMIT_SHA}"
+
+COPY . .
+
+ENV PYTHONUNBUFFERED=1
+
+CMD ["python", "examples/coding_demo.py", "--help"]

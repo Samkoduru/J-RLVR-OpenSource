@@ -1,0 +1,67 @@
+# One-command way to run J-RLVR's CPU demo alongside a real, self-hosted
+# Arize Phoenix instance for observability (see README.md's "Observability"
+# section). No API keys required -- everything here is free/local.
+#
+# Usage:
+#   docker compose up phoenix          # just Phoenix, browse http://localhost:6006
+#   docker compose run --rm app        # pytest (default command)
+#   docker compose run --rm app python examples/coding_demo.py --dry_run --trace
+#   docker compose run --rm app python examples/coding_demo.py --dry_run --domain physics
+#
+# The `app-gpu` service (commented guidance below) is for the real
+# GPU-backed training/demo path -- see Dockerfile.gpu; not exercised by this
+# compose file directly since it needs real GPU hardware + a pinned jlens
+# commit SHA.
+
+services:
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    ports:
+      - "6006:6006" # Phoenix UI
+      - "4317:4317" # OTLP gRPC ingest
+    volumes:
+      - phoenix-data:/mnt/data
+    environment:
+      - PHOENIX_WORKING_DIR=/mnt/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - phoenix
+    environment:
+      # --trace_endpoint (coding_demo.py / evaluate_calibration.py) defaults
+      # to localhost:4317; override to reach the `phoenix` service by its
+      # compose network name via this env var.
+      - J_RLVR_TRACE_ENDPOINT=http://phoenix:4317
+    volumes:
+      - ./examples/data:/app/examples/data:ro
+      - app-artifacts:/app/artifacts
+      - app-runs:/app/runs
+
+  # app-gpu:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile.gpu
+  #     args:
+  #       JLENS_COMMIT_SHA: <fill in a real pinned commit SHA>
+  #   depends_on:
+  #     - phoenix
+  #   environment:
+  #     - J_RLVR_TRACE_ENDPOINT=http://phoenix:4317
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: all
+  #             capabilities: [gpu]
+  #   volumes:
+  #     - app-artifacts:/app/artifacts
+  #     - app-runs:/app/runs
+
+volumes:
+  phoenix-data:
+  app-artifacts:
+  app-runs:

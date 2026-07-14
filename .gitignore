@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Training / run artifacts
+runs/
+checkpoints/
+wandb/
+artifacts/**/*.pt
+artifacts/**/*.meta.json
+!artifacts/**/.gitkeep
+
+# OS
+.DS_Store

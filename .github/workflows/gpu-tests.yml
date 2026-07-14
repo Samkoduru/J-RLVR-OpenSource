@@ -1,0 +1,15 @@
+name: GPU Tests (manual)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  test-gpu:
+    # Requires a self-hosted runner with a CUDA GPU. Not run automatically --
+    # trigger manually before merging changes that touch fitting.py/monitor.py's
+    # real-model code paths.
+    runs-on: [self-hosted, gpu]
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -e ".[grpo,jlens,dev]"
+      - run: RUN_GPU_TESTS=1 pytest -m gpu

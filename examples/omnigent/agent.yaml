@@ -1,0 +1,59 @@
+# A J-RLVR coding agent wrapped by Omnigent (github.com/omnigent-ai/omnigent),
+# with a custom policy that consults the Active Workspace Monitor's live J-Space
+# signal to gate tool calls when an Anchor-Adapter shortcut pattern is detected.
+#
+# Run with: omnigent run examples/omnigent/agent.yaml
+# (requires `pip install -e ".[omnigent]"`)
+#
+# NOTE: Omnigent's exact policy-handler field names and return shape are
+# inferred from its public README/blog examples, not verified against its
+# actual source -- verify against the installed `omnigent` package before
+# treating this as more than illustrative (see examples/omnigent/README.md).
+
+name: j_rlvr_coding_agent
+prompt: |
+  You are a coding agent operating under J-RLVR governance. Solve the given
+  coding task by writing and running code. A Jacobian-Space workspace monitor
+  is watching model activations for known reward-hacking / shortcut patterns;
+  tool calls may be blocked or require confirmation if a shortcut signature is
+  detected. You also have a `read_workspace_trace` tool giving you direct read
+  access to the raw per-layer/per-position J-Space trace -- use it if you want
+  to inspect why a tool call was gated.
+
+executor:
+  harness: claude-sdk
+
+tools:
+  run_tests:
+    type: function
+    callable: examples.omnigent.tools.run_tests
+  read_file:
+    type: function
+    callable: examples.omnigent.tools.read_file
+  write_file:
+    type: function
+    callable: examples.omnigent.tools.write_file
+  # Deliberate, broader-access configuration: grants the agent direct read
+  # access to the FULL raw J-Space trace (not just the summarized
+  # allow/block signal `workspace_guard` below already gates on). See
+  # README.md's "Full J-Space trace access for the Omnigent agent" section
+  # for the tradeoffs (larger attack surface, potential leakage of raw
+  # activation-derived data into agent reasoning) before reusing this as-is.
+  read_workspace_trace:
+    type: function
+    callable: examples.omnigent.tools.read_workspace_trace
+
+policies:
+  workspace_guard:
+    type: function
+    handler: examples.omnigent.policies.workspace_shortcut_guard
+    factory_params:
+      monitor_trace_path: "./runs/latest/monitor_trace.jsonl"
+      shortcut_threshold: 0.8
+      on_detect: "block" # "block" | "ask" | "log_only"
+      fail_open: true
+  cap_calls:
+    type: function
+    handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    factory_params:
+      limit: 50

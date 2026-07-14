@@ -1,0 +1,19 @@
+# Default Jacobian-lens fitting configuration for the coding domain.
+# Consumed by scripts/fit_lens.py (CLI flags override these defaults) and
+# recorded verbatim in provenance manifests (see src/j_rlvr/provenance.py).
+
+model_name: "Qwen/Qwen2.5-1.5B-Instruct"
+checkpoint_path: "artifacts/lens/qwen2p5_1p5b_coding.pt"
+device: "cuda"
+
+corpus:
+  dataset_name: "sahil2801/CodeAlpaca-20k"
+  split: "train"
+  n_prompts: 1000 # paper-recommended; 100 is a usable minimum (see corpus.py)
+  max_tokens: 128
+  seed: 0
+
+# Workspace-band layer selection (see monitor.compute_workspace_band) -- the
+# fraction of the model's decoder layers treated as the J-Space "workspace band".
+workspace_band:
+  band_fraction: [0.35, 0.65]

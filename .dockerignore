@@ -1,0 +1,30 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Training / run artifacts -- regenerated inside the container, not shipped in the image
+runs/
+checkpoints/
+wandb/
+artifacts/**/*.pt
+artifacts/**/*.meta.json
+
+# VCS / editor / OS cruft
+.git/
+.gitignore
+.github/
+.claude/
+.DS_Store
+*.swp
+
+# Docs not needed inside the image
+tests/manual/

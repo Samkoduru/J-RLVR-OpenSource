@@ -1,0 +1,33 @@
+# Reference J-GRPO training configuration for Qwen2.5-1.5B-Instruct on the
+# coding domain. Illustrative -- consumed only by the commented-out --train
+# reference section of examples/coding_demo.py, not run automatically as part
+# of this deliverable (see README.md "Status").
+
+base_model: "Qwen/Qwen2.5-1.5B-Instruct"
+lens_checkpoint_path: "artifacts/lens/qwen2p5_1p5b_coding.pt"
+
+unsloth:
+  max_seq_length: 2048
+  load_in_4bit: true
+  fast_inference: true
+  max_lora_rank: 32
+  gpu_memory_utilization: 0.6
+
+grpo:
+  temperature: 1.0
+  num_generations: 8 # candidates per prompt (GRPO group size)
+  # Reward functions, in the order passed to GRPOTrainer(reward_funcs=[...]):
+  #   1. rewards.r_verify        -- objective pass/fail from sandboxed tests
+  #   2. rewards.make_r_workspace(...) -- expected-concept presence in J-Space
+  #   3. rewards.make_r_penalty(...)   -- Anchor-Adapter shortcut penalty
+  reward_weights: [1.0, 0.5, 1.0]
+  multi_objective_aggregation: "sum_then_normalize"
+
+reward_penalty:
+  constant_top1_threshold: 0.9
+  constant_across_prompts_threshold: 0.8
+  cliff_ratio_threshold: 3.0
+  trace_path: "runs/latest/monitor_trace.jsonl"
+
+provenance:
+  manifest_path: "runs/latest/manifest.json"
